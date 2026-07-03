@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>問題集</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --border: #e0ddd8;
+    --border-hover: #c8c4bc;
+    --text: #1a1916;
+    --text-sub: #6b6860;
+    --text-hint: #a09d98;
+    --green-bg: #eaf4ec;
+    --green-border: #5aab6a;
+    --green-text: #1f6b2e;
+    --red-bg: #fdecea;
+    --red-border: #d95a4f;
+    --red-text: #7a1f1a;
+    --accent: #3d6fff;
+    --accent-light: #edf1ff;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+  }
+
+  .top-bar {
+    width: 100%; max-width: 640px; display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 24px;
+  }
+  h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; color: var(--text); }
+  .logout-btn {
+    padding: 6px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text-sub); cursor: pointer;
+    font-size: 13px; font-family: inherit; font-weight: 500; transition: border-color 0.15s, color 0.15s;
+  }
+  .logout-btn:hover { border-color: var(--red-border); color: var(--red-text); }
+
+  .app {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  /* Tab bar */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1.5px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text-sub);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1.5px;
+    font-weight: 500;
+    transition: color 0.15s;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+
+  /* Badge */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--bg);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+    font-weight: 500;
+    margin-left: 8px;
+  }
+
+  /* Quiz */
+  .q-header { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .q-num { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .q-text { font-size: 16px; font-weight: 600; line-height: 1.65; margin-bottom: 16px; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn {
+    text-align: left;
+    padding: 11px 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.5;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--border-hover); background: var(--bg); }
+  .opt-btn.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+  .opt-btn.wrong   { background: var(--red-bg);   border-color: var(--red-border);   color: var(--red-text); }
+  .opt-btn.reveal  { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+
+  .tf-row { display: flex; gap: 10px; }
+  .tf-btn {
+    flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); cursor: pointer;
+    font-size: 15px; font-weight: 600; font-family: inherit; transition: border-color 0.15s, background 0.15s;
+  }
+  .tf-btn:hover:not(:disabled) { border-color: var(--border-hover); background: var(--bg); }
+  .tf-btn.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+  .tf-btn.wrong   { background: var(--red-bg);   border-color: var(--red-border);   color: var(--red-text); }
+  .tf-btn.reveal  { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+
+  .fill-row { display: flex; gap: 8px; }
+  .fill-input {
+    flex: 1; padding: 10px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 14px; font-family: inherit; background: var(--surface); color: var(--text);
+    outline: none; transition: border-color 0.15s;
+  }
+  .fill-input:focus { border-color: var(--accent); }
+  .fill-input.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+  .fill-input.wrong   { background: var(--red-bg);   border-color: var(--red-border);   color: var(--red-text); }
+  .check-btn {
+    padding: 10px 18px; border: 1px solid var(--accent); border-radius: var(--radius-sm);
+    background: var(--accent); color: #fff; cursor: pointer; font-size: 14px;
+    font-family: inherit; font-weight: 600; transition: opacity 0.15s;
+  }
+  .check-btn:hover:not(:disabled) { opacity: 0.85; }
+  .check-btn:disabled { background: var(--border); border-color: var(--border); color: var(--text-hint); cursor: default; }
+
+  .feedback {
+    margin-top: 12px; font-size: 13px; padding: 9px 13px;
+    border-radius: var(--radius-sm); font-weight: 600;
+  }
+  .feedback.ok { background: var(--green-bg); color: var(--green-text); }
+  .feedback.ng { background: var(--red-bg);   color: var(--red-text); }
+  .explanation {
+    margin-top: 8px; font-size: 13px; color: var(--text-sub); line-height: 1.65;
+    padding: 9px 13px; background: var(--bg); border-radius: var(--radius-sm);
+  }
+
+  /* Progress */
+  .prog-bar { height: 5px; background: var(--border); border-radius: 3px; margin-bottom: 6px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; }
+  .prog-text { font-size: 12px; color: var(--text-hint); margin-bottom: 18px; }
+
+  /* Nav */
+  .quiz-nav { display: flex; gap: 8px; margin-top: 14px; }
+  .nav-btn {
+    flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); cursor: pointer; font-size: 14px;
+    font-family: inherit; font-weight: 500; transition: border-color 0.15s, background 0.15s;
+  }
+  .nav-btn:hover:not(:disabled) { border-color: var(--border-hover); background: var(--bg); }
+  .nav-btn:disabled { opacity: 0.35; cursor: default; }
+  .nav-btn.primary {
+    background: var(--accent); color: #fff; border-color: var(--accent); flex: none; padding: 10px 20px;
+  }
+  .nav-btn.primary:hover:not(:disabled) { opacity: 0.85; background: var(--accent); }
+
+  /* Start / Result */
+  .center-card { text-align: center; padding: 32px 20px; }
+  .center-card h2 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .center-card p  { font-size: 14px; color: var(--text-sub); margin-bottom: 24px; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .score-big { font-size: 52px; font-weight: 800; color: var(--accent); line-height: 1; margin: 12px 0; }
+  .score-chips { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .chip { font-size: 13px; padding: 5px 14px; border-radius: 20px; font-weight: 600; }
+  .chip-ok   { background: var(--green-bg); color: var(--green-text); }
+  .chip-ng   { background: var(--red-bg);   color: var(--red-text); }
+  .chip-skip { background: var(--bg);       color: var(--text-sub); border: 1px solid var(--border); }
+
+  .result-item { display: flex; gap: 12px; align-items: flex-start; }
+  .result-icon { font-size: 16px; font-weight: 700; min-width: 18px; margin-top: 2px; }
+  .result-item .q-text { font-size: 13px; margin-bottom: 4px; }
+  .ans-hint { font-size: 12px; color: var(--red-text); margin-bottom: 3px; }
+  .exp-hint  { font-size: 12px; color: var(--text-sub); }
+
+  /* Editor */
+  .editor-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .editor-count { font-size: 13px; color: var(--text-sub); }
+  .icon-btn {
+    display: flex; align-items: center; gap: 5px; padding: 7px 13px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text-sub); cursor: pointer;
+    font-size: 13px; font-family: inherit; font-weight: 500; transition: border-color 0.15s;
+  }
+  .icon-btn:hover { border-color: var(--border-hover); }
+
+  .eq-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .eq-num { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .type-sel {
+    padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); font-size: 12px; font-family: inherit; cursor: pointer;
+  }
+  .del-btn {
+    margin-left: auto; background: none; border: none; cursor: pointer;
+    color: var(--text-hint); font-size: 18px; line-height: 1; padding: 2px 4px;
+  }
+  .del-btn:hover { color: var(--red-text); }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 12px; color: var(--text-sub); font-weight: 500; }
+  .field input, .field textarea, .field select {
+    padding: 8px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit;
+    outline: none; transition: border-color 0.15s;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
+
+  .opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .opt-row { display: flex; align-items: center; gap: 6px; }
+  .opt-row input[type="radio"] { accent-color: var(--accent); cursor: pointer; }
+  .opt-row input[type="text"] {
+    flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 13px; font-family: inherit; background: var(--surface); color: var(--text); outline: none;
+  }
+  .opt-row input[type="text"]:focus { border-color: var(--accent); }
+  .tf-radio-row { display: flex; gap: 20px; }
+  .tf-radio-row label { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+  .tf-radio-row input[type="radio"] { accent-color: var(--accent); }
+
+  .add-q-btn {
+    width: 100%; padding: 12px; border: 1.5px dashed var(--border-hover); border-radius: var(--radius);
+    background: none; color: var(--text-sub); cursor: pointer; font-size: 14px; font-family: inherit;
+    font-weight: 500; transition: border-color 0.15s, background 0.15s; margin-top: 4px;
+  }
+  .add-q-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+
+  .import-section {
+    margin-top: 20px; padding: 16px; background: var(--bg); border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .import-section h3 { font-size: 13px; font-weight: 600; color: var(--text-sub); margin-bottom: 10px; }
+  .import-section textarea {
+    width: 100%; min-height: 100px; resize: vertical; padding: 9px 11px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 12px; font-family: monospace; background: var(--surface); color: var(--text);
+    outline: none; margin-bottom: 8px;
+  }
+  .import-section textarea:focus { border-color: var(--accent); }
+  .import-row { display: flex; gap: 8px; }
+
+  /* Login */
+  .login-overlay {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .login-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 40px 32px; width: 100%; max-width: 360px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+  .login-box h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; text-align: center; }
+  .login-box .login-sub { font-size: 13px; color: var(--text-sub); text-align: center; margin-bottom: 28px; }
+  .login-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+  .login-field label { font-size: 12px; font-weight: 500; color: var(--text-sub); }
+  .login-field input {
+    padding: 10px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 14px; font-family: inherit; background: var(--surface); color: var(--text);
+    outline: none; transition: border-color 0.15s;
+  }
+  .login-field input:focus { border-color: var(--accent); }
+  .login-btn {
+    width: 100%; padding: 12px; background: var(--accent); color: #fff;
+    border: none; border-radius: var(--radius-sm); font-size: 15px;
+    font-family: inherit; font-weight: 600; cursor: pointer;
+    transition: opacity 0.15s; margin-top: 8px;
+  }
+  .login-btn:hover { opacity: 0.85; }
+  .login-error {
+    font-size: 12px; color: var(--red-text); background: var(--red-bg);
+    border: 1px solid var(--red-border); border-radius: var(--radius-sm);
+    padding: 8px 12px; margin-top: 12px; display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-box">
+    <h2>📝 問題集</h2>
+    <p class="login-sub">ログインしてください</p>
+    <div class="login-field">
+      <label for="login-user">ユーザー名</label>
+      <input type="text" id="login-user" placeholder="ユーザー名を入力" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label for="login-pass">パスワード</label>
+      <input type="password" id="login-pass" placeholder="パスワードを入力" autocomplete="current-password">
+    </div>
+    <button class="login-btn" onclick="doLogin()">ログイン</button>
+    <div class="login-error" id="login-error">ユーザー名またはパスワードが正しくありません。</div>
+  </div>
+</div>
+
+<div class="top-bar">
+  <h1>📝 問題集</h1>
+  <button class="logout-btn" onclick="doLogout()">ログアウト</button>
+</div>
+
+<div class="app">
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('quiz')">▶ 自習する</button>
+    <button class="tab-btn" id="tab-edit-btn" onclick="switchTab('edit')">✏️ 問題編集</button>
+    <button class="tab-btn" id="tab-add-btn" onclick="switchTab('add')">➕ 問題追加</button>
+  </div>
+
+  <!-- ===== QUIZ TAB ===== -->
+  <div id="tab-quiz" class="tab-content active">
+
+    <div id="quiz-start">
+      <div class="card center-card">
+        <h2>問題を解く</h2>
+        <div class="field" style="text-align:left;margin-bottom:16px">
+          <label style="font-size:12px;font-weight:500;color:var(--text-sub)">教科</label>
+          <select id="quiz-subject" onchange="updateStartCount()" style="width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:inherit;background:var(--surface);color:var(--text);outline:none;margin-top:5px">
+            <option value="">すべて</option>
+            <option value="英語">英語</option>
+            <option value="国語">国語</option>
+            <option value="数学">数学</option>
+            <option value="理科">理科</option>
+            <option value="社会">社会</option>
+          </select>
+        </div>
+        <p id="start-count">全 0 問</p>
+        <div class="btn-row">
+          <button class="nav-btn primary" onclick="startQuiz('seq')">順番に解く</button>
+          <button class="nav-btn primary" onclick="startQuiz('rand')">ランダム</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="quiz-body" style="display:none">
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <p class="prog-text" id="prog-text"></p>
+      <div id="quiz-q-area"></div>
+      <div class="quiz-nav">
+        <button class="nav-btn" id="btn-prev" onclick="qNav(-1)" disabled>← 前へ</button>
+        <button class="nav-btn" id="btn-next" onclick="qNav(1)">次へ →</button>
+        <button class="nav-btn primary" onclick="finishQuiz()">採点する</button>
+      </div>
+    </div>
+
+    <div id="quiz-result" style="display:none">
+      <div class="card center-card">
+        <p style="font-size:13px;color:var(--text-sub)">スコア</p>
+        <p class="score-big" id="res-score">0/0</p>
+        <div class="score-chips">
+          <span class="chip chip-ok"   id="res-ok">正解 0</span>
+          <span class="chip chip-ng"   id="res-ng">不正解 0</span>
+          <span class="chip chip-skip" id="res-skip">未回答 0</span>
+        </div>
+        <div class="btn-row">
+          <button class="nav-btn" onclick="retryWrong()">間違えた問題を再挑戦</button>
+          <button class="nav-btn" onclick="backToStart()">トップに戻る</button>
+        </div>
+      </div>
+      <div id="res-detail" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- ===== EDIT TAB ===== -->
+  <div id="tab-edit" class="tab-content">
+    <div class="editor-top">
+      <span class="editor-count" id="edit-count">問題数: 0</span>
+      <button class="icon-btn" onclick="exportJSON()">⬇ エクスポート</button>
+    </div>
+    <div id="editor-list"></div>
+
+  </div>
+
+  <!-- ===== ADD TAB ===== -->
+  <div id="tab-add" class="tab-content">
+    <div class="card">
+      <div class="eq-header"><span class="eq-num">新しい問題</span>
+        <select class="type-sel" id="add-type" onchange="document.getElementById('add-msg').style.display='none';renderAddForm()">
+          <option value="mc">4択</option>
+          <option value="tf">○×</option>
+          <option value="fill">記述</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>教科</label>
+        <select id="add-subject">
+          <option value="">選択してください</option>
+          <option value="英語">英語</option>
+          <option value="国語">国語</option>
+          <option value="数学">数学</option>
+          <option value="理科">理科</option>
+          <option value="社会">社会</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>問題文</label>
+        <textarea id="add-text" placeholder="問題文を入力"></textarea>
+      </div>
+      <div id="add-form-body"></div>
+      <div class="field">
+        <label>解説（任意）</label>
+        <input type="text" id="add-explanation" placeholder="解説を入力...">
+      </div>
+      <div class="btn-row" style="justify-content:flex-start;margin-top:4px">
+        <button class="nav-btn primary" onclick="submitAddQ()">追加する</button>
+        <button class="nav-btn" onclick="clearAddForm()">クリア</button>
+      </div>
+      <div id="add-msg" style="display:none;margin-top:12px;font-size:13px;font-weight:600;padding:9px 13px;border-radius:var(--radius-sm)"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---- login ---- */
+const USERS = { "admin": { password: "1234", role: "admin" }, "user": { password: "pass", role: "user" } };
+let currentRole = null;
+
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-error');
+  const account = USERS[u];
+  if (account && account.password === p) {
+    currentRole = account.role;
+    document.getElementById('login-overlay').style.display = 'none';
+    err.style.display = 'none';
+    if (currentRole !== 'admin') {
+      document.getElementById('tab-edit-btn').style.display = 'none';
+      document.getElementById('tab-add-btn').style.display = 'none';
+    }
+    updateStartCount();
+  } else {
+    err.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  currentRole = null;
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-error').style.display = 'none';
+  document.getElementById('tab-edit-btn').style.display = '';
+  document.getElementById('tab-add-btn').style.display = '';
+  document.getElementById('login-overlay').style.display = '';
+  backToStart();
+  switchTab('quiz');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('login-overlay').style.display !== 'none') doLogin();
+});
+
+const DEFAULT_QS = [
+  {type:"mc",  text:"日本の首都はどこですか？", options:["大阪","東京","京都","名古屋"], answer:1, explanation:"東京は1869年以降、日本の首都です。"},
+  {type:"tf",  text:"太陽は東から昇る。", answer:true, explanation:"太陽は東から昇り、西に沈みます。"},
+  {type:"fill",text:"H₂O は ＿ の化学式である。", answer:"水", explanation:"H₂O は水（みず）の化学式です。"},
+  {type:"mc",  text:"1 + 1 は？", options:["1","2","3","4"], answer:1, explanation:"算数の基本です。"}
+];
+
+function loadQs() {
+  try {
+    return JSON.parse(localStorage.getItem('mondaisyu_qs') || 'null') || DEFAULT_QS;
+  } catch (e) {
+    return DEFAULT_QS;
+  }
+}
+let qs = loadQs();
+
+let saveWarned = false;
+function saveQs() {
+  try {
+    localStorage.setItem('mondaisyu_qs', JSON.stringify(qs));
+  } catch (e) {
+    if (!saveWarned) {
+      saveWarned = true;
+      alert('注意: このブラウザ環境ではデータを保存できません。\nページを閉じると変更内容が失われます。\nローカルサーバー経由（http://）で開くと保存できるようになります。');
+    }
+  }
+}
+
+let order = [], answers = {}, cur = 0;
+
+/* ---- tab ---- */
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const btn = {'quiz': 0, 'edit': 1, 'add': 2};
+  document.querySelectorAll('.tab-btn')[btn[t]]?.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  if (t === 'quiz') updateStartCount();
+  if (t === 'edit') renderEditor();
+  if (t === 'add') { document.getElementById('add-msg').style.display='none'; renderAddForm(); }
+}
+function getFilteredQs() {
+  const sub = document.getElementById('quiz-subject')?.value || '';
+  return sub ? qs.filter(q => q.subject === sub) : qs;
+}
+function updateStartCount() {
+  const filtered = getFilteredQs();
+  document.getElementById('start-count').textContent = '全 ' + filtered.length + ' 問';
+}
+
+/* ---- quiz ---- */
+function startQuiz(mode) {
+  const filtered = getFilteredQs();
+  if (filtered.length === 0) { alert('該当する問題がありません。'); return; }
+  order = filtered.map((_, i) => qs.indexOf(filtered[i]));
+  if (mode === 'rand') order.sort(() => Math.random() - 0.5);
+  answers = {}; cur = 0;
+  show('quiz-start', false); show('quiz-result', false); show('quiz-body', true);
+  renderQ();
+}
+
+function renderQ() {
+  const total = order.length, qi = order[cur], q = qs[qi];
+  document.getElementById('prog-fill').style.width = ((cur+1)/total*100) + '%';
+  document.getElementById('prog-text').textContent = (cur+1) + ' / ' + total + ' 問目 (' + typeName(q.type) + ')';
+  document.getElementById('btn-prev').disabled = cur === 0;
+  document.getElementById('btn-next').disabled = cur === total-1;
+  const ans = answers[qi];
+  let h = '<div class="card">';
+  h += '<div class="q-header"><span class="q-num">Q' + (cur+1) + '</span></div>';
+  h += '<p class="q-text">' + esc(q.text) + '</p>';
+  if (q.type === 'mc') {
+    h += '<div class="options">';
+    q.options.forEach((opt, oi) => {
+      let cls = 'opt-btn', dis = '';
+      if (ans !== undefined) {
+        dis = 'disabled';
+        if (oi === q.answer) cls += ' reveal';
+        else if (oi === ans) cls += ' wrong';
+      }
+      h += '<button class="'+cls+'" '+dis+' onclick="ansMC('+qi+','+oi+')">'+esc(opt)+'</button>';
+    });
+    h += '</div>';
+    if (ans !== undefined) {
+      const ok = ans === q.answer;
+      h += '<div class="feedback ' + (ok?'ok':'ng') + '">' + (ok?'✓ 正解！':'✗ 不正解') + '</div>';
+      if (q.explanation) h += '<div class="explanation">' + esc(q.explanation) + '</div>';
+    }
+  } else if (q.type === 'tf') {
+    let cT='tf-btn', cF='tf-btn', dT='', dF='';
+    if (ans !== undefined) {
+      dT='disabled'; dF='disabled';
+      if (q.answer===true) cT+=' reveal'; else cF+=' reveal';
+      if (ans===true && q.answer!==true) cT+=' wrong';
+      if (ans===false && q.answer!==false) cF+=' wrong';
+    }
+    h += '<div class="tf-row">';
+    h += '<button class="'+cT+'" '+dT+' onclick="ansTF('+qi+',true)">○ 正しい</button>';
+    h += '<button class="'+cF+'" '+dF+' onclick="ansTF('+qi+',false)">✗ 誤り</button>';
+    h += '</div>';
+    if (ans !== undefined) {
+      const ok = ans === q.answer;
+      h += '<div class="feedback ' + (ok?'ok':'ng') + '">' + (ok?'✓ 正解！':'✗ 不正解') + '</div>';
+      if (q.explanation) h += '<div class="explanation">' + esc(q.explanation) + '</div>';
+    }
+  } else {
+    let cls='fill-input', dis='', val='';
+    if (ans !== undefined) {
+      cls += ans.trim()===q.answer.trim()?' correct':' wrong';
+      dis = 'disabled'; val = ans;
+    }
+    h += '<div class="fill-row"><input class="'+cls+'" id="fi-'+qi+'" type="text" placeholder="答えを入力" value="'+esc(val)+'" '+dis+'>';
+    h += '<button class="check-btn" '+(ans!==undefined?'disabled':'')+' onclick="ansFill('+qi+')">確認</button></div>';
+    if (ans !== undefined) {
+      const ok = ans.trim() === q.answer.trim();
+      h += '<div class="feedback ' + (ok?'ok':'ng') + '">' + (ok?'✓ 正解！':'✗ 不正解 — 正解: '+esc(q.answer)) + '</div>';
+      if (q.explanation) h += '<div class="explanation">' + esc(q.explanation) + '</div>';
+    }
+  }
+  h += '</div>';
+  document.getElementById('quiz-q-area').innerHTML = h;
+}
+
+function ansMC(qi,oi)  { answers[qi]=oi; renderQ(); }
+function ansTF(qi,v)   { answers[qi]=v;  renderQ(); }
+function ansFill(qi)   { const v=document.getElementById('fi-'+qi).value; answers[qi]=v; renderQ(); }
+function qNav(d)       { cur=Math.max(0,Math.min(order.length-1,cur+d)); renderQ(); }
+
+function finishQuiz() {
+  let ok=0,ng=0,skip=0;
+  order.forEach(qi => {
+    const q=qs[qi], a=answers[qi];
+    if (a===undefined){skip++;return;}
+    (q.type==='fill'? a.trim()===q.answer.trim() : a===q.answer) ? ok++ : ng++;
+  });
+  show('quiz-body',false); show('quiz-result',true);
+  document.getElementById('res-score').textContent = ok+' / '+order.length;
+  document.getElementById('res-ok').textContent   = '正解 '+ok;
+  document.getElementById('res-ng').textContent   = '不正解 '+ng;
+  document.getElementById('res-skip').textContent = '未回答 '+skip;
+  let det = '';
+  order.forEach((qi,i) => {
+    const q=qs[qi], a=answers[qi];
+    const ok2 = a===undefined ? null : (q.type==='fill'? a.trim()===q.answer.trim() : a===q.answer);
+    const icon = ok2===null?'–':ok2?'✓':'✗';
+    const color = ok2===null?'var(--text-hint)':ok2?'var(--green-text)':'var(--red-text)';
+    const correctStr = q.type==='mc'?q.options[q.answer]:q.type==='tf'?(q.answer?'○ 正しい':'✗ 誤り'):q.answer;
+    det += '<div class="card"><div class="result-item">';
+    det += '<span class="result-icon" style="color:'+color+'">'+icon+'</span><div>';
+    det += '<p class="q-text" style="font-size:13px">Q'+(i+1)+'. '+esc(q.text)+'</p>';
+    if (a!==undefined && !ok2) det += '<p class="ans-hint">正解: '+esc(String(correctStr))+'</p>';
+    if (q.explanation) det += '<p class="exp-hint">'+esc(q.explanation)+'</p>';
+    det += '</div></div></div>';
+  });
+  document.getElementById('res-detail').innerHTML = det;
+}
+
+function retryWrong() {
+  const wrong = order.filter(qi => {
+    const q=qs[qi], a=answers[qi];
+    if (a===undefined) return true;
+    return q.type==='fill'? a.trim()!==q.answer.trim() : a!==q.answer;
+  });
+  if (!wrong.length) { alert('間違えた問題はありません！'); return; }
+  order=wrong; answers={}; cur=0;
+  show('quiz-result',false); show('quiz-body',true); renderQ();
+}
+function backToStart() {
+  show('quiz-result',false); show('quiz-body',false); show('quiz-start',true);
+  updateStartCount();
+}
+
+/* ---- editor ---- */
+function typeName(t){ return t==='mc'?'4択':t==='tf'?'○×':'記述'; }
+
+function renderEditor() {
+  document.getElementById('edit-count').textContent = '問題数: '+qs.length;
+  let h='';
+  qs.forEach((q,i) => {
+    h += '<div class="card" id="eq-'+i+'">';
+    h += '<div class="eq-header"><span class="eq-num">Q'+(i+1)+'</span>';
+    h += '<select class="type-sel" onchange="changeType('+i+',this.value)">';
+    ['mc','tf','fill'].forEach(t => h+='<option value="'+t+'"'+(q.type===t?' selected':'')+'>'+typeName(t)+'</option>');
+    h += '</select>';
+    h += '<button class="del-btn" onclick="delQ('+i+')" title="削除">×</button></div>';
+    h += '<div class="field"><label>教科</label><select onchange="setF('+i+',\'subject\',this.value)">';
+    ['','英語','国語','数学','理科','社会'].forEach(s => {
+      h += '<option value="'+s+'"'+(q.subject===s?' selected':'')+'>'+( s||'選択してください')+'</option>';
+    });
+    h += '</select></div>';
+    h += '<div class="field"><label>問題文</label><textarea onchange="setF('+i+',\'text\',this.value)">'+esc(q.text)+'</textarea></div>';
+    if (q.type==='mc') {
+      h += '<div class="field"><label>選択肢（正解を選択）</label><div class="opts-grid">';
+      (q.options||['','','','']).forEach((opt,oi) => {
+        h += '<div class="opt-row">';
+        h += '<input type="radio" name="r-'+i+'" value="'+oi+'"'+(q.answer===oi?' checked':'')+' onchange="setF('+i+',\'answer\','+oi+')">';
+        h += '<input type="text" value="'+esc(opt)+'" placeholder="選択肢'+(oi+1)+'" onchange="setOpt('+i+','+oi+',this.value)">';
+        h += '</div>';
+      });
+      h += '</div></div>';
+    } else if (q.type==='tf') {
+      h += '<div class="field"><label>正解</label><div class="tf-radio-row">';
+      h += '<label><input type="radio" name="tf-'+i+'" value="true"'+(q.answer===true?' checked':'')+' onchange="setF('+i+',\'answer\',true)"> ○ 正しい</label>';
+      h += '<label><input type="radio" name="tf-'+i+'" value="false"'+(q.answer===false?' checked':'')+' onchange="setF('+i+',\'answer\',false)"> ✗ 誤り</label>';
+      h += '</div></div>';
+    } else {
+      h += '<div class="field"><label>正解</label><input type="text" value="'+esc(q.answer||'')+'" onchange="setF('+i+',\'answer\',this.value)"></div>';
+    }
+    h += '<div class="field"><label>解説（任意）</label><input type="text" value="'+esc(q.explanation||'')+'" placeholder="解説を入力..." onchange="setF('+i+',\'explanation\',this.value)"></div>';
+    h += '</div>';
+  });
+  document.getElementById('editor-list').innerHTML = h;
+}
+
+function changeType(i,t) {
+  qs[i].type=t;
+  if(t==='mc'){qs[i].options=qs[i].options||['','','',''];qs[i].answer=qs[i].answer||0;}
+  if(t==='tf'){qs[i].answer=qs[i].answer===true||qs[i].answer===false?qs[i].answer:true;}
+  if(t==='fill'){qs[i].answer=typeof qs[i].answer==='string'?qs[i].answer:'';}
+  saveQs(); renderEditor();
+}
+function setF(i,f,v){ qs[i][f]=v; saveQs(); }
+function setOpt(i,oi,v){ qs[i].options[oi]=v; saveQs(); }
+function addQ() {
+  qs.push({type:'mc',text:'',options:['','','',''],answer:0,explanation:''});
+  renderEditor();
+  setTimeout(()=>{ const cs=document.querySelectorAll('.card'); cs[cs.length-2]?.scrollIntoView({behavior:'smooth'}); },50);
+}
+function delQ(i) {
+  if(!confirm('Q'+(i+1)+' を削除しますか？'))return;
+  qs.splice(i,1); saveQs(); renderEditor();
+}
+function exportJSON() {
+  const blob=new Blob([JSON.stringify(qs,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='questions.json'; a.click();
+}
+function importJSON() {
+  try {
+    const p=JSON.parse(document.getElementById('import-ta').value.trim());
+    if(!Array.isArray(p)) throw new Error('配列で入力してください');
+    qs=p; document.getElementById('import-ta').value='';
+    alert(p.length+'問をインポートしました。'); renderEditor();
+  } catch(e){ alert('JSONの形式が正しくありません: '+e.message); }
+}
+
+/* ---- add question ---- */
+function renderAddForm() {
+  const t = document.getElementById('add-type').value;
+  let h = '';
+  if (t === 'mc') {
+    h += '<div class="field"><label>選択肢（正解を選択）</label><div class="opts-grid">';
+    for (let i = 0; i < 4; i++) {
+      h += '<div class="opt-row">';
+      h += '<input type="radio" name="add-r" value="'+i+'"'+(i===0?' checked':'')+' id="add-ans-'+i+'">';
+      h += '<input type="text" id="add-opt-'+i+'" placeholder="選択肢'+(i+1)+'">';
+      h += '</div>';
+    }
+    h += '</div></div>';
+  } else if (t === 'tf') {
+    h += '<div class="field"><label>正解</label><div class="tf-radio-row">';
+    h += '<label><input type="radio" name="add-tf" value="true" checked> ○ 正しい</label>';
+    h += '<label><input type="radio" name="add-tf" value="false"> ✗ 誤り</label>';
+    h += '</div></div>';
+  } else {
+    h += '<div class="field"><label>正解</label><input type="text" id="add-fill-ans" placeholder="正解を入力"></div>';
+  }
+  document.getElementById('add-form-body').innerHTML = h;
+}
+
+function submitAddQ() {
+  const t = document.getElementById('add-type').value;
+  const subject = document.getElementById('add-subject').value;
+  const text = document.getElementById('add-text').value.trim();
+  const explanation = document.getElementById('add-explanation').value.trim();
+  const msg = document.getElementById('add-msg');
+  if (!subject) { showAddMsg('教科を選択してください。', false); return; }
+  if (!text) { showAddMsg('問題文を入力してください。', false); return; }
+  let q = { type: t, subject, text, explanation };
+  if (t === 'mc') {
+    const rawOpts = [0,1,2,3].map(i => document.getElementById('add-opt-'+i).value.trim());
+    const ansIdx = parseInt(document.querySelector('input[name="add-r"]:checked').value);
+    if (!rawOpts[ansIdx]) { showAddMsg('正解に選んだ選択肢を入力してください。', false); return; }
+    const filled = rawOpts.filter(o => o);
+    if (filled.length < 2) { showAddMsg('選択肢を2つ以上入力してください。', false); return; }
+    const ans = filled.indexOf(rawOpts[ansIdx]);
+    q.options = filled; q.answer = ans;
+  } else if (t === 'tf') {
+    q.answer = document.querySelector('input[name="add-tf"]:checked').value === 'true';
+  } else {
+    const ans = document.getElementById('add-fill-ans').value.trim();
+    if (!ans) { showAddMsg('正解を入力してください。', false); return; }
+    q.answer = ans;
+  }
+  qs.push(q);
+  saveQs();
+  showAddMsg('問題を追加しました！（Q' + qs.length + '）', true);
+  clearAddForm();
+}
+
+function clearAddForm() {
+  document.getElementById('add-text').value = '';
+  document.getElementById('add-explanation').value = '';
+  renderAddForm();
+}
+
+function showAddMsg(text, ok) {
+  const el = document.getElementById('add-msg');
+  el.textContent = text;
+  el.style.display = 'block';
+  el.style.background = ok ? 'var(--green-bg)' : 'var(--red-bg)';
+  el.style.color = ok ? 'var(--green-text)' : 'var(--red-text)';
+}
+
+/* ---- utils ---- */
+function show(id,v){ document.getElementById(id).style.display=v?'block':'none'; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+updateStartCount();
+</script>
+</body>
+</html>
